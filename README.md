@@ -1,11 +1,5 @@
-# Restaurant-app
+# pénztárgép+sqlite+class
 
-# SZeretnék egy éttermi app-ot készíteni
+# Macerás és feleslegesnek tűnik a class és az sql együtthasználása megpróbálom class nélkül.
 
-# Első lépések: Menü/Árlista külön ételekre, italokra, számlaérték számoló, kedvezmény számoló
-
-# Megrendelések Asztalokhoz való rendelése
-
-# SqLite-ba való tárolása az adatoknak menü, asztalok, asztaloknál léve megrendelések és azoknak állapota
-
-# Grafikus felület készítése a beviteli hibák csökkentése okán
+# Asztalfoglalást rendberakom, aztán jöhet a megrendelés
