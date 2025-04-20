@@ -33,40 +33,31 @@ cursor=conn.cursor()
 cursor.execute('''
     CREATE TABLE IF NOT EXISTS Asztal(
                id INTEGER PRIMARY KEY AUTOINCREMENT,
-               Asztal_száma INTEGER NOT NULL UNIQUE,
+               Asztalszám INTEGER NOT NULL UNIQUE,
                Vendégszám INTEGER NOT NULL
     )
 ''')
 
 cursor.execute('''
-    CREATE TABLE IF NOT EXISTS Étel_menü(
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
+    CREATE TABLE IF NOT EXISTS Menü(
+        id INTEGER PRIMARY KEY UNIQUE,
         neve TEXT NOT NULL UNIQUE,
         ára INTEGER NOT NULL
     )
 ''')
 
-cursor.execute('''
-    CREATE TABLE IF NOT EXISTS Ital_menü(
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        neve TEXT NOT NULL UNIQUE,
-        ára INTEGER NOT NULL
-    )
-''')
+
 
 cursor.execute('''
     CREATE TABLE IF NOT EXISTS Rendelés (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        asztal_id INTEGER NOT NULL,
-        étel_id INTEGER NOT NULL,
-        ital_id INTEGER NOT NULL,
-        FOREIGN KEY (asztal_id) REFERENCES Asztal (id),
-        FOREIGN KEY (étel_id) REFERENCES Étel_menü (id),
-        FOREIGN KEY (ital_id) REFERENCES Ital_menü (id)
+        asztal_szám INTEGER NOT NULL,
+        menü_id INTEGER NOT NULL,
+        mennyiség INTEGER NOT NULL,                    
+        FOREIGN KEY (asztal_szám) REFERENCES Asztal (Asztalszám),
+        FOREIGN KEY (menü_id) REFERENCES Menü (id)        
     )
 ''')
-
-
 conn.commit()
 #
 #        _______________________________________________________________________________________________
@@ -80,6 +71,18 @@ conn.commit()
 #########################################
 
 # Étel szótár az áraknak
+
+def ételek_id():
+    cursor.execute('''
+                    SELECT id
+                    FROM Menü
+                    WHERE id >= 101 AND id <200
+                    ORDER BY id DESC''')
+    utolso_id=cursor.fetchone()
+    if utolso_id:
+        return utolso_id[0]
+    else: return None
+
 def étel_adatbázis():
     étel_árak= {
         "Melegszendvics":8,
@@ -94,15 +97,30 @@ def étel_adatbázis():
 
     for x, y in étel_árak.items():
         #print ("név",x, "ár", y)
+        if ételek_id()==None:
+            id=101
+        else: id=ételek_id()+1
+        print(f"az új id: {id}")
         cursor.execute('''
-            INSERT OR IGNORE INTO Étel_menü (neve, ára)
-            VALUES (?, ?)''', (x,y))
+            INSERT OR IGNORE INTO Menü (id, neve, ára)
+            VALUES (?, ?, ?)''', (id,x,y))
     
     conn.commit()
 
 ##########################################
 #   Ital_adatbázis feltöltése dict-ből   # 
 ##########################################
+
+def italok_id():
+    cursor.execute('''
+                    SELECT id
+                    FROM Menü
+                    WHERE id >= 201 AND id < 300
+                    ORDER BY id DESC''')
+    utolso_id=cursor.fetchone()
+    if utolso_id:
+        return utolso_id[0]
+    else: return None
 
 def ital_adatbázis():
     ital_árak={
@@ -119,21 +137,28 @@ def ital_adatbázis():
     }
 
     for x, y in ital_árak.items():
-        print (x,y)
+        #print (x,y)
+        if italok_id()==None:
+            id=201
+        else: id=italok_id()+1
+        print(f"az új id: {id}")
         cursor.execute('''
-            INSERT OR IGNORE INTO Ital_menü (neve, ára)
-            VALUES (?,?)''', (x,y))
+            INSERT OR IGNORE INTO Menü (id, neve, ára)
+            VALUES (?,?,?)''', (id,x,y))
     
     conn.commit()
 
 
-def Ételmenü_all():
+def menü_all():
     cursor.execute('''
-        SELECT Étel_menü.id, Étel_menü.neve, Étel_menü.ára
-        FROM Étel_menü
-        ORDER by Étel_menü.id''')
+        SELECT *
+        FROM Menü
+        ORDER by Menü.id''')
 
     kaják=cursor.fetchall()
+    for row in kaják:
+        id, név, ár=row
+        print(f"{id} {név} ár: {ár}")
     return kaják
 
 
@@ -148,69 +173,104 @@ def Italmenü_all():
     return italok
 
 
-def Menükiiratás():
-    print(f"Melyik menüt szeretnéd megnézni (kérjük add meg a számát)")
-    print(" 1. Étlap", "2. Itallap", sep=" \n ")
-    
-    lst=[Ételmenü_all(), Italmenü_all()]
-    
-    try:
-        szám=int(input())-1
-        for row in lst[szám]:
-            print(row)
-            id, neve, ára=row    
-            print(id, neve, ára)
-    except (ValueError, IndexError):
-        print("Mivel nem tudtad jól megadni a választ, ezért kiírom neked az összeset")
-        for x in range(2):
-            for row in lst[x]:
-                #print (row)
-                id, neve, ára=row    
-                print(id, neve, ára)
+
 
 
 
 #
 # 
 # ############################### 
-#   Asztal Class megkreálása    #
+#   Vendégek leültetése  #
 # ###############################
 # 
+# Vednéglátóhely asztalszámának beállítása
+def asztalszám_config():
+    asztalszám=int(input("Hány asztal áll rendelkezésre?"))
+    print(f"Az ön vendéglőjében {asztalszám} db asztal áll rendelkezésre")
+    return asztalszám
 
-class Asztalszámgeneráló:
-    def __init__(self):
-        self.lst_szabad=[1,2,3,4,5,6,7,8,9,10]
-        self.lst_foglalt=[]
-        
 
-    def asztalszám_generáló(self):        
-        try:
-            szám=self.lst_szabad.pop(0)
-            self.lst_foglalt.append(szám)        
-            return szám
-        except IndexError:
-            return 0
+# Asztaltábla beállítása
+def Asztaltábla_config():
+    asztalszám=asztalszám_config()
+    for x in range(1, asztalszám+1):
+        cursor.execute('''
+            INSERT OR IGNORE INTO Asztal (Asztalszám, Vendégszám)
+                       VALUES (?, ?)''', (x,0))
+    conn.commit()
+    print(f"{x} számú asztalt rögzítettem a rendszerben")
+    return asztalszám
 
-class Asztal:
-    def __init__(self, vendégszám, generátor):
-        self.vendégszám=vendégszám
-        self.szám=generátor.asztalszám_generáló()
-        print(self.szám)       
-        print("Vendégszám:", vendégszám,"asztalszám:", self.szám)
-        if self.szám==0:
-            print(f"Sajnos teltházunk, van nem tudjuk önöket fogadni")
-        else:
-            cursor.execute('''
-            INSERT INTO Asztal (Vendégszám, Asztal_száma) VALUES (?, ?)''', (vendégszám, self.szám))
-            conn.commit()
-            cursor.execute('''
-            SELECT id , Vendégszám, Asztal_száma FROM Asztal ORDER BY id DESC''')
-            asztal_adatok=cursor.fetchone()
-            id1, vendég, asztal =asztal_adatok 
+def Asztaladatbázis_lekérdezés():
+    cursor.execute('''
+    SELECT Asztal.id, Asztal.Asztalszám, Asztal.Vendégszám
+    FROM Asztal
+    ORDER by id''')
+    asztalok=cursor.fetchall()
+    return asztalok
 
-            print(f"Adatok:", "id:", {id1}, "Vendésgszám:", {vendég}, "Asztalszám:", {asztal})
+def összes_asztal():
+    asztalok=Asztaladatbázis_lekérdezés()
+    for row in (asztalok):
+        #print
+        id, Száma, Vendégszám=row
+        print(f"Asztalok: Id:{id} Asztalszám: {Száma} Vendégszám: {Vendégszám}")
+
+
+def üres_asztalok():
+    asztalok=Asztaladatbázis_lekérdezés()
+    lst_üres=[]
+    for row in asztalok:
+        id, Száma, Vendégszám=row
+
+        if Vendégszám<1:
+            lst_üres.append(Száma)
+    return lst_üres
+
+def foglalt_asztalok():
+    asztalok=Asztaladatbázis_lekérdezés()
+    lst_foglalt=[]
+    for row in asztalok:
+        id, Száma, Vendégszám=row
+        if Vendégszám>0:
+            lst_foglalt.append({Száma: Vendégszám})
+    if len(lst_foglalt)<1:
+        print("Jelenleg nincs foglalt asztalunk.")
+    
+    return lst_foglalt
+
+def összes_asztal_allapota():
+    üresek=üres_asztalok()
+    foglaltak=foglalt_asztalok()
+    print(f"Szabad asztalok:", üresek)
+    print("Foglalt asztalok:")
+    for x in foglaltak:
+        for y,z in x.items():
+            print(f"Asztalszám {y}, Vendégszám {z}")
 
     
+    
+#############################
+#                           #
+#   Vendégérkezés metódus   #
+#                           #
+#############################
+#  #
+        
+
+def Vendegerkezes():
+    print("Hány vendég érkezet?")
+    vendegszam=int(input())
+    print("Melyik asztalhoz szeretnéd leültetni?")
+    print("Jelenleg ezek az asztalok szabadok:", üres_asztalok())
+    asztalszám=int(input("Választot asztal:"))
+    cursor.execute('''
+        Update Asztal
+        SET Vendégszám = ?
+        WHERE Asztalszám = ?''', (vendegszam, asztalszám))
+    conn.commit()
+    print(f"{vendegszam} számú vendéget leültettünk a {asztalszám} számú asztalhoz")
+
 
 
 #asztal1=Asztal(2)
@@ -219,25 +279,12 @@ def Asztaltörlés(asztalszám):
 
     cursor.execute('''
         DELETE FROM Asztal  
-        WHERE Asztal_száma = ?
+        WHERE Asztalszám = ?
     ''', (asztalszám,))
     print (f"Töröltem a {asztalszám} számú asztalt")
     conn.commit()
 
-def Asztal_adatbázis():
-    cursor.execute('''
-    SELECT Asztal.id, Asztal.Asztal_száma, Asztal.Vendégszám
-    FROM Asztal
-    ORDER by id''')
-    asztalok=cursor.fetchall()
-    if len(asztalok)<1:
-        print(f"Nincs foglalt asztalunk")
-    else:
-        for row in (asztalok):
-            #print
-            id, Száma, Vendégszám=row
-            print(f"Id:{id} Asztalszám: {Száma} Vendégszám: {Vendégszám}")
-            return Száma
+
 
 #
 # 
@@ -246,16 +293,7 @@ def Asztal_adatbázis():
 # ###########################################################
 # #
 
-def asztalclass_test():
-    lst_test=[1,2,3,4,5,6,7,8,9,10]
-    random.shuffle(lst_test)
-    print (lst_test)
-    generátor=Asztalszámgeneráló()
-    for x in lst_test:
-        print(x)
-        Asztal(x, generátor)
-        #del lst_test[x]
-    print ("készen vannak az asztalok")
+
 
 
 def asztaltörlés_full():
@@ -265,23 +303,106 @@ def asztaltörlés_full():
     print ("Asztalok törölve!")
 
 
+#########################
+#                       #
+#   Rendelés metódus    #
+#                       #
+######################### 
+# #
+
+def rendelés_visszaadás(asztalszám, kaja_id):
+    cursor.execute('''
+                    SELECT asztal_szám, neve, ételmennyiség
+                    FROM Rendelés
+                    JOIN Étel_menü ON étel_id= Étel_menü.id
+                    WHERE asztal_szám=? AND étel_id=? ''', (asztalszám, kaja_id))
+    frissített_rendelés=cursor.fetchall()
+    for row in frissített_rendelés:
+        Asztalszám, kajanév, étel_menny, =row
+        print(f"Ehhez az asztalhoz {Asztalszám} ezt a rendelést {kajanév} adtam hozzá")
+
+def ételrendelés_felvitel(ételek, asztalszám):
+
+    for y in ételek:
+        cursor.execute('''
+            SELECT étel_id
+            FROM Rendelés
+            WHERE asztal_szám = ?''', (asztalszám,))
+        mármegrendelt=cursor.fetchall()
+        if y in mármegrendelt:
+            cursor.execute('''
+                UPDATE Rendelés
+                SET Ételmennyiség = Ételmennyiség +1
+                WHERE asztal_szám=? AND étel_id= ?''', (asztalszám, y))           
+        else:
+            cursor.execute('''
+                       INSERT INTO Rendelés (asztal_szám, étel_id, ételmennyiség)
+                       VALUES (?, ?, ?) ''', (asztalszám, y, 1))
+        #print(f"Új megrendelés felvitele: {y} Asztalszám: {asztalszám}")
+    rendelés_visszaadás(asztalszám,y)    
+    conn.commit()
+
+
+
+
+
+def ételid_bekérés():
+    print("Add meg a kívánt ételek id-ját( ha kész van nyomd meg a q-t)")
+    rendelés=[]
+    while True:
+        adat=input("Étel_id:")
+        if adat.lower()=="q":
+            break
+        try:
+            ételid=int(adat)
+            rendelés.append(ételid)
+        except ValueError:
+            print("Ez nem egy érvényes ételnek az id-ja. Kérlek próbáld újra.")
+    return rendelés
+
+
+
+def Rendeles_bekérés():
+    asztalszám=int(input("Melyik asztalhoz tartozik a megrendelés"))
+    print("Mit szeretnél enni?", menü_all())
+    ételrendelés_felvitel(ételid_bekérés(), asztalszám)
+    
+
+#
+# 
+# Itallapot és az étlapot össze kell vonni, mert ez így túl macerás és semmi sem indokolja, hogy külön legyen. 
+# ID-ket nem autoincrementbe kell megadni és unique-é kell tenni így nem lesz ütközés a menün a számok miatt.
+# 
+# #
+
 
 
 #asztaltörlés_full()
 
-Asztaltörlés(7)
+#ital_adatbázis()
+#étel_adatbázis()
+menü_all()
+#Asztaltábla_config()
+#print(Asztaladatbázis_lekérdezés())
 
-asztalclass_test()
+
+#összes_asztal()
+#print(üres_asztalok())
+#print("Foglalt asztalok:", foglalt_asztalok())
+#Vendegerkezes()
+#összes_asztal_allapota()
 
 
-Asztal_adatbázis()
+#Asztaladatbázis_lekérdezés()
+
+#Rendeles_bekérés()
+
 
 
 
 
 #
-# 
-#   NEXT TASK: Asztal Class rendberakása    #
+# #
 
 
 # #
