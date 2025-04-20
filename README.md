@@ -1,5 +1,7 @@
-# pénztárgép+sqlite+class
+# pénztárgép+sqlite-class nélkül
 
-# Macerás és feleslegesnek tűnik a class és az sql együtthasználása megpróbálom class nélkül.
+# Class Macerás és felesleges volt ebben az esetben az sql miatt.
 
-# Asztalfoglalást rendberakom, aztán jöhet a megrendelés
+# Megcsináltam az asztalokat is sql-ben és egyesítettem a Menüt is (külön kezdőszámokkal).
+
+# Jöhet a takarítás és a számlázás megalkotása.
